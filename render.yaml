@@ -1,0 +1,46 @@
+# Render Blueprint -- deploys this whole app for $0/month.
+# In the Render dashboard: New > Blueprint > pick this repo > Apply.
+# Both services below use the free plan: no card required, no time limit.
+# Tradeoff of free: the backend spins down after 15 min idle and takes
+# ~30-60s to wake back up on the next request.
+
+services:
+  # ---- Backend: Flask API (Python web service) ----
+  - type: web
+    name: sheetline-backend
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      # Locks CORS to the frontend's own Render URL, filled in automatically
+      # once both services exist.
+      - key: FRONTEND_ORIGIN
+        fromService:
+          name: sheetline-frontend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  # ---- Frontend: Vite/React build served as a static site ----
+  - type: web
+    name: sheetline-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Points the frontend at the backend's own Render URL, filled in
+      # automatically once both services exist.
+      - key: VITE_API_BASE
+        fromService:
+          name: sheetline-backend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      # Single-page app: any path should still load index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
