@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Sheetline — Spreadsheet Report Generator
 
 Upload an XLSX/CSV of school or student data (or any tabular data), pick how it
